@@ -21,7 +21,7 @@ namespace Unheard_Mod_Manager
         private const KeyCode Hotkey = KeyCode.F8;
         private const float W = 600f, H = 540f, RowH = 48f;
 
-        private class Row { public string Name, Version, Author, Status; public bool On; }
+
 
         private readonly List<Row> _rows = new List<Row>();
         private readonly Dictionary<string, float> _hover = new Dictionary<string, float>();
