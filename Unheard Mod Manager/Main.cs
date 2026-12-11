@@ -7,7 +7,7 @@ using UnityEngine;
 using static System.Runtime.CompilerServices.RuntimeHelpers;
 using System.Linq;
 
-[assembly: MelonInfo(typeof(Unheard_Mod_Manager.UnmodMod), "Unmod", "1.0.0", "Lunar")]
+[assembly: MelonInfo(typeof(Unheard_Mod_Manager.UnmodMod), "Unmod", "1.2.1", "Lunar")]
 
 namespace Unheard_Mod_Manager
 {
