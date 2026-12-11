@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using static System.Runtime.CompilerServices.RuntimeHelpers;
+using System.Linq;
 
 [assembly: MelonInfo(typeof(Unheard_Mod_Manager.UnmodMod), "Unmod", "1.0.0", "Lunar")]
 
@@ -30,7 +31,9 @@ namespace Unheard_Mod_Manager
         private bool _show;
         private float _alpha;
         private string _status = "F8";
-
+        private const string Off = ".disabled";
+        private class Row { public string Path, Name; public long Kb; public bool On, Self; }
+        private Row _toggle;
         private bool _styles;
         private Texture2D _white;
         private GUIStyle _title, _name, _sub, _chip, _btn, _foot;
@@ -49,6 +52,12 @@ namespace Unheard_Mod_Manager
                 Cursor.visible = true;
                 Cursor.lockState = CursorLockMode.None;
             }
+            if (_toggle != null)
+            {
+                ToggleRow(_toggle);
+                _toggle = null;
+                LoadRows();
+            }
             _alpha = Mathf.MoveTowards(_alpha, _show ? 1f : 0f, Time.unscaledDeltaTime * 8f);
         }
 
@@ -57,8 +66,43 @@ namespace Unheard_Mod_Manager
             _rows.Clear();
             string dir = MelonEnvironment.ModsDirectory;
             if (!Directory.Exists(dir)) return;
-            foreach (string f in Directory.GetFiles(dir, "*.dll"))
-                _rows.Add(new Row { Name = Path.GetFileName(f), Version = "1.0.0", Author = "Lunar", Status = "Working", On = true });
+
+            string self = MelonAssembly != null && !string.IsNullOrEmpty(MelonAssembly.Location) ? Path.GetFileName(MelonAssembly.Location) : "";
+            foreach (string f in Directory.GetFiles(dir, "*.dll").Concat(Directory.GetFiles(dir, "*.dll" + Off)))
+            {
+                bool on = !f.EndsWith(Off, StringComparison.OrdinalIgnoreCase);
+                string file = Path.GetFileName(f);
+                string name = on ? file : file.Substring(0, file.Length - Off.Length);
+                _rows.Add(new Row
+                {
+                    Path = f,
+                    Name = name,
+                    Kb = new FileInfo(f).Length / 1024,
+                    On = on,
+                    Self = string.Equals(name, self, StringComparison.OrdinalIgnoreCase)
+                });
+            }
+            _rows.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void ToggleRow(Row row)
+        {
+            try
+            {
+                string target = row.On ? row.Path + Off : row.Path.Substring(0, row.Path.Length - Off.Length);
+                if (File.Exists(target))
+                {
+                    _status = "that file already exists";
+                    return;
+                }
+                File.Move(row.Path, target);
+                _status = "restart the game to apply changes";
+            }
+            catch (Exception e)
+            {
+                _status = "could not disable the file";
+                MelonLogger.Error("Failed to toggle mod: " + e.Message);
+            }
         }
 
         public override void OnGUI()
@@ -164,7 +208,7 @@ namespace Unheard_Mod_Manager
                 MelonLogger.Error("Failed to open mods folder: " + e.Message);
             }
         }
-        
+
 
         private void DrawRow(Row r)
         {
@@ -174,18 +218,15 @@ namespace Unheard_Mod_Manager
             Fill(row, new Color(1f, 1f, 1f, 0.03f + 0.04f * h));
             Fill(new Rect(row.x, row.y + 6f, 3f, row.height - 12f), r.On ? Color.white : new Color(0.3f, 0.3f, 0.3f, 1f));
             GUI.Label(new Rect(row.x + 14f, row.y + 6f, row.width - 300f, 20f), r.Name, _name);
-            GUI.Label(new Rect(row.x + 14f, row.y + 25f, row.width - 300f, 18f), "v" + r.Version + "  by " + r.Author, _sub);
+            GUI.Label(new Rect(row.x + 14f, row.y + 25f, row.width - 300f, 18f), r.Kb + " kb", _sub);
             Rect chip = new Rect(row.xMax - 262f, row.y + 12f, 140f, 22f);
             Fill(chip, new Color(1f, 1f, 1f, 0.07f));
-            GUI.Label(chip, r.Status, _chip);
+            GUI.Label(chip, r.Self ? "THIS MANAGER" : r.On ? "ENABLED" : "DISABLED", _chip);
+            if (r.Self) return;
             Rect b = new Rect(row.xMax - 112f, row.y + 9f, 100f, 28f);
-            if (Button(b, r.On ? "DISABLE" : "ENABLE", "tg" + r.Name))
-            {
-                r.On = !r.On;
-                r.Status = r.On ? "ACTIVE" : "DISABLED";
-            }
+            if (Button(b, r.On ? "DISABLE" : "ENABLE", "tg" + r.Name)) _toggle = r;
         }
 
-       
+
     }
 }
