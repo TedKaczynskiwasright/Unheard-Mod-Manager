@@ -13,6 +13,10 @@ namespace Unheard_Mod_Manager
    
     public class UnmodMod : MelonMod
     {
+        public override void OnInitializeMelon()
+        {
+            Notif.Start(Info.Version);
+        }
         private const KeyCode Hotkey = KeyCode.F8;
         private const float W = 600f, H = 540f, RowH = 48f;
 
@@ -25,7 +29,7 @@ namespace Unheard_Mod_Manager
         private Vector2 _scroll;
         private bool _show;
         private float _alpha;
-        private string _status = "F8 toggles the window";
+        private string _status = "F8";
 
         private bool _styles;
         private Texture2D _white;
@@ -59,6 +63,7 @@ namespace Unheard_Mod_Manager
 
         public override void OnGUI()
         {
+            Notif.Draw();
             if (_alpha <= 0.01f) return;
             InitStyles();
             float ease = 1f - Mathf.Pow(1f - _alpha, 3f);
@@ -139,7 +144,7 @@ namespace Unheard_Mod_Manager
 
             Fill(new Rect(0f, H - 64f, W, 1f), new Color(0.2f, 0.2f, 0.2f, 1f));
             if (Button(new Rect(14f, H - 54f, 110f, 30f), "RESCAN", "rescan")) { LoadRows(); }
-            if (Button(new Rect(132f, H - 54f, 150f, 30f), "OPEN MODS FOLDER", "open")) { }
+            if (Button(new Rect(132f, H - 54f, 150f, 30f), "OPEN MODS FOLDER", "open")) { openModsFolder(); }
             if (Button(new Rect(W - 164f, H - 54f, 150f, 30f), "QUIT GAME", "quit")) { Application.Quit(); }
             GUI.Label(new Rect(16f, H - 22f, W - 32f, 18f), _status, _foot);
 
